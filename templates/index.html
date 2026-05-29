@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audio Vault | DS Digital Designs</title>
+  <style>
+    :root {
+      --page: #eef5ff;
+      --panel: #ffffff;
+      --panel-soft: #f7faff;
+      --ink: #07111f;
+      --muted: #61738d;
+      --blue: #1769e8;
+      --violet: #6d5dfc;
+      --line: rgba(15, 37, 68, 0.12);
+      --danger: #a21f1f;
+      --shadow: 0 22px 70px rgba(22, 44, 80, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(78, 165, 255, 0.24), transparent 32rem),
+        linear-gradient(180deg, #f8fbff 0%, var(--page) 48%, #e8f1ff 100%);
+      padding: 14px;
+    }
+
+    body.loading {
+      overflow: hidden;
+    }
+
+    #loadingScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      background: #ffffff;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    #loadingScreen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-card {
+      width: min(390px, calc(100% - 32px));
+      padding: 30px;
+      text-align: center;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: #ffffff;
+      box-shadow: var(--shadow);
+    }
+
+    .loader-mark,
+    .ds-mark {
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 950;
+      letter-spacing: -0.08em;
+      background: linear-gradient(135deg, var(--blue), var(--violet));
+      box-shadow: 0 18px 48px rgba(23, 105, 232, 0.24);
+    }
+
+    .loader-mark {
+      width: 70px;
+      height: 70px;
+      margin: 0 auto 16px;
+      border-radius: 22px;
+      font-size: 1.25rem;
+    }
+
+    .loader-card strong {
+      display: block;
+      font-size: 1.24rem;
+      letter-spacing: -0.04em;
+    }
+
+    .loader-card span {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .loader-bar {
+      height: 8px;
+      margin-top: 20px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e7eef9;
+    }
+
+    .loader-bar:before {
+      content: "";
+      display: block;
+      width: 38%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(135deg, var(--blue), var(--violet));
+      animation: slide 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes slide {
+      from { transform: translateX(0); }
+      to { transform: translateX(165%); }
+    }
+
+    .app-shell {
+      width: min(980px, 100%);
+      height: calc(100dvh - 28px);
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      min-height: 52px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .ds-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      flex: 0 0 auto;
+    }
+
+    .brand strong {
+      display: block;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .wizard-card {
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .steps {
+      --progress: 0%;
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(247, 250, 255, 0.86);
+    }
+
+    .steps:before,
+    .steps:after {
+      content: "";
+      position: absolute;
+      left: calc(12.5% + 18px);
+      right: calc(12.5% + 18px);
+      top: 30px;
+      height: 5px;
+      border-radius: 999px;
+    }
+
+    .steps:before {
+      background: #dce8f8;
+    }
+
+    .steps:after {
+      right: auto;
+      width: calc((75% - 36px) * var(--progress));
+      background: linear-gradient(135deg, var(--blue), var(--violet));
+      transition: width 0.24s ease;
+    }
+
+    .step {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      justify-items: center;
+      gap: 7px;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      color: var(--muted);
+      background: transparent;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 950;
+      pointer-events: none;
+    }
+
+    .step:before {
+      content: "";
+      width: 28px;
+      height: 28px;
+      border: 4px solid #dce8f8;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.82);
+    }
+
+    .step.active {
+      color: #16375e;
+    }
+
+    .step.complete:before {
+      border-color: var(--blue);
+      background: var(--blue);
+    }
+
+    .step.active:before {
+      border-color: var(--blue);
+      background: linear-gradient(135deg, var(--blue), var(--violet));
+    }
+
+    .panels {
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel {
+      position: absolute;
+      inset: 0;
+      display: none;
+      min-height: 0;
+      padding: clamp(18px, 3vw, 30px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    .panel.active {
+      display: grid;
+      place-items: center;
+    }
+
+    .panel-inner {
+      width: min(760px, 100%);
+      max-height: 100%;
+      min-height: 0;
+      display: grid;
+      gap: 14px;
+      padding-bottom: 8px;
+    }
+
+    .intro-inner {
+      text-align: center;
+      justify-items: center;
+    }
+
+    .intro-mark {
+      width: 78px;
+      height: 78px;
+      border-radius: 24px;
+      font-size: 1.38rem;
+    }
+
+    h1,
+    h2 {
+      margin: 0;
+      letter-spacing: -0.055em;
+      line-height: 0.96;
+    }
+
+    h1 {
+      font-size: clamp(2.5rem, 8vw, 5rem);
+    }
+
+    h2 {
+      font-size: clamp(1.9rem, 5vw, 3.25rem);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: #16375e;
+      font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+      font-weight: 900;
+    }
+
+    .copy {
+      max-width: 640px;
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 1rem;
+    }
+
+    .intro-player {
+      width: min(430px, 100%);
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--panel-soft);
+    }
+
+    .intro-player span {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 900;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    button,
+    input,
+    select,
+    textarea,
+    a {
+      font: inherit;
+    }
+
+    .primary-btn,
+    .secondary-btn,
+    .danger-btn,
+    .control-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-weight: 950;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .primary-btn,
+    .control-btn.play {
+      border: 0;
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--blue), var(--violet));
+      box-shadow: 0 16px 42px rgba(23, 105, 232, 0.24);
+    }
+
+    .secondary-btn,
+    .control-btn {
+      color: #16375e;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      box-shadow: none;
+    }
+
+    .danger-btn {
+      color: var(--danger);
+      border: 1px solid rgba(173, 43, 43, 0.18);
+      background: rgba(173, 43, 43, 0.07);
+      box-shadow: none;
+    }
+
+    form.write-form {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto auto minmax(110px, 1fr) auto;
+      gap: 12px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: #162a44;
+      font-size: 0.82rem;
+      font-weight: 950;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: #f8fbff;
+      color: var(--ink);
+      padding: 12px 13px;
+      outline: none;
+    }
+
+    textarea {
+      height: 100%;
+      min-height: 118px;
+      resize: none;
+      overflow: auto;
+      line-height: 1.5;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: rgba(23, 105, 232, 0.58);
+      box-shadow: 0 0 0 4px rgba(23, 105, 232, 0.11);
+      background: #ffffff;
+    }
+
+    .voice-help,
+    .privacy-note,
+    .limit-row,
+    .notice {
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .voice-help {
+      padding: 11px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel-soft);
+    }
+
+    .voice-help strong {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .voice-id {
+      margin-top: 3px;
+      color: #8b9bb1;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .voice-preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .voice-preview-status {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 850;
+    }
+
+    .form-footer {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .limit-row {
+      display: grid;
+      gap: 4px;
+    }
+
+    .notice {
+      padding: 10px 12px;
+      border: 1px solid rgba(173, 43, 43, 0.18);
+      border-radius: 14px;
+      color: var(--danger);
+      background: rgba(173, 43, 43, 0.07);
+      font-weight: 850;
+    }
+
+    .loading-panel {
+      text-align: center;
+    }
+
+    .player-card {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background:
+        linear-gradient(135deg, rgba(23, 105, 232, 0.08), rgba(109, 93, 252, 0.06)),
+        #ffffff;
+      overflow: hidden;
+    }
+
+    .audio-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: start;
+      padding: 16px;
+    }
+
+    .tag {
+      justify-self: end;
+      padding: 6px 9px;
+      border-radius: 999px;
+      color: #0b4fc3;
+      background: rgba(23, 105, 232, 0.09);
+      border: 1px solid rgba(23, 105, 232, 0.16);
+      font-size: 0.76rem;
+      font-weight: 950;
+      white-space: nowrap;
+    }
+
+    .audio-title {
+      font-size: 1.15rem;
+      font-weight: 950;
+      letter-spacing: -0.025em;
+      word-break: break-word;
+    }
+
+    .audio-meta {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.42;
+    }
+
+    .player {
+      padding: 14px 15px 15px;
+      border-top: 1px solid var(--line);
+      background: rgba(247, 250, 255, 0.86);
+    }
+
+    .progress-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 900;
+    }
+
+    .seek {
+      width: 100%;
+      accent-color: var(--blue);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: auto repeat(3, minmax(64px, auto)) minmax(92px, auto);
+      gap: 8px;
+      align-items: center;
+      margin-top: 11px;
+    }
+
+    .speed {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 10px;
+      border-radius: 13px;
+      color: #16375e;
+      background: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 900;
+    }
+
+    audio {
+      display: none;
+    }
+
+      @media (max-width: 720px) {
+      body {
+        padding: 10px;
+      }
+
+      .app-shell {
+        height: calc(100dvh - 20px);
+      }
+
+      .brand span {
+        display: none;
+      }
+
+      .steps {
+        gap: 5px;
+        padding: 14px 10px 10px;
+      }
+
+      .steps:before,
+      .steps:after {
+        left: calc(12.5% + 10px);
+        right: calc(12.5% + 10px);
+        top: 25px;
+        height: 4px;
+      }
+
+      .step {
+        font-size: 0.68rem;
+      }
+
+      .step:before {
+        width: 24px;
+        height: 24px;
+        border-width: 3px;
+      }
+
+      .panel {
+        padding: 14px;
+        place-items: start center;
+      }
+
+      .intro-mark {
+        width: 64px;
+        height: 64px;
+        border-radius: 20px;
+      }
+
+      .field-grid,
+      .form-footer,
+      .audio-head {
+        grid-template-columns: 1fr;
+      }
+
+      form.write-form {
+        grid-template-rows: auto auto minmax(135px, 1fr) auto;
+      }
+
+      .controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .button-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        width: 100%;
+      }
+
+      .button-row > *,
+      .button-row form,
+      .button-row button,
+      .button-row a,
+      .primary-btn {
+        width: 100%;
+      }
+
+      .voice-preview-row {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .voice-preview-row button {
+        width: 100%;
+      }
+    }
+
+    @media (max-height: 680px) {
+      .copy,
+      .privacy-note {
+        font-size: 0.84rem;
+      }
+
+      h1 {
+        font-size: 2.35rem;
+      }
+
+      h2 {
+        font-size: 1.75rem;
+      }
+
+      .intro-mark {
+        width: 58px;
+        height: 58px;
+      }
+
+      textarea {
+        min-height: 92px;
+      }
+    }
+  </style>
+</head>
+<body class="loading" data-has-preview="{% if preview %}true{% else %}false{% endif %}">
+  <div id="loadingScreen" aria-live="polite">
+    <div class="loader-card">
+      <div class="loader-mark">DS</div>
+      <strong>Creating your audio.</strong>
+      <span>Keep this page open while Audio Vault builds your recording.</span>
+      <div class="loader-bar"></div>
+    </div>
+  </div>
+
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="ds-mark">DS</div>
+        <div>
+          <strong>DS Digital Designs</strong>
+          <span>Free tools for useful, organized digital work.</span>
+        </div>
+      </div>
+      <strong>Audio Vault</strong>
+    </header>
+
+    <section class="wizard-card">
+      <nav class="steps" aria-label="Audio Vault steps">
+        <div class="step" data-step-indicator="0">Intro</div>
+        <div class="step" data-step-indicator="1">Write</div>
+        <div class="step" data-step-indicator="2">Create</div>
+        <div class="step" data-step-indicator="3">Listen</div>
+      </nav>
+
+      <div class="panels">
+        <section class="panel" data-panel="0">
+          <div class="panel-inner intro-inner">
+            <div class="ds-mark intro-mark">DS</div>
+            <h1>Audio Vault</h1>
+            <p class="subtitle">Turn saved writing into listenable audio.</p>
+            <p class="copy">
+              Paste notes, drafts, essays, or saved writing. Audio Vault creates a recording you can play in your browser and download if you want to keep a copy.
+            </p>
+
+            <div class="intro-player">
+              <span>Listen to a quick intro.</span>
+              <button class="secondary-btn" type="button" id="introPlay">Play Intro</button>
+              <audio id="introAudio" preload="metadata">
+                <source src="{{ url_for('intro_audio') }}" type="audio/mpeg">
+              </audio>
+            </div>
+
+            <div class="button-row">
+              <button class="primary-btn" type="button" data-go-step="1">Start Creating</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" data-panel="1">
+          <div class="panel-inner">
+            <div>
+              <h2>Write or paste your text.</h2>
+              {% if message %}
+                <div class="notice">{{ message }}</div>
+              {% endif %}
+            </div>
+
+            <form class="write-form" method="POST" action="{{ url_for('create') }}" id="audioForm">
+              <div class="field-grid">
+                <div>
+                  <label for="title">Optional title</label>
+                  <input id="title" name="title" placeholder="Example: Notes for later" autocomplete="off" />
+                </div>
+                <div>
+                  <label for="voice">Voice</label>
+                  <select id="voice" name="voice">
+                    {% for voice in voices %}
+                      <option
+                        value="{{ voice.id }}"
+                        data-label="{{ voice.label }}"
+                        data-description="{{ voice.description }}"
+                        {% if voice.id == default_voice %}selected{% endif %}
+                      >
+                        {{ voice.label }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <div class="voice-help" id="voiceHelp">
+                <strong>{{ selected_voice.label }}</strong>
+                <span>{{ selected_voice.description }}</span>
+                <div class="voice-id">{{ selected_voice.id }}</div>
+                <div class="voice-preview-row">
+                  <button class="secondary-btn" type="button" id="voicePreviewBtn">Preview voice</button>
+                  <span class="voice-preview-status" id="voicePreviewStatus">Optional</span>
+                </div>
+              </div>
+
+              <div>
+                <label for="text">Text box</label>
+                <textarea id="text" name="text" maxlength="10000" placeholder="Paste notes, drafts, essays, or saved writing..."></textarea>
+              </div>
+
+              <div class="form-footer">
+                <div class="limit-row">
+                  <strong id="charCount">0 / 10,000 characters</strong>
+                  <span>Up to 10,000 characters.</span>
+                  <span class="privacy-note">Do not submit private or sensitive information. Submitted text and generated audio may be saved by DS Digital Designs for quality review, tool improvement, and abuse prevention.</span>
+                </div>
+                <div class="button-row" style="justify-content: flex-end;">
+                  <button class="secondary-btn" type="button" data-go-step="0">Previous</button>
+                  <button class="primary-btn" type="submit" id="makeBtn">Create Audio</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section class="panel loading-panel" data-panel="2">
+          <div class="panel-inner intro-inner">
+            <div class="loader-mark">DS</div>
+            <h2>Creating your audio.</h2>
+            <p class="copy">Keep this page open while Audio Vault builds your recording.</p>
+            <div class="loader-bar" style="width: min(360px, 100%);"></div>
+          </div>
+        </section>
+
+        <section class="panel" data-panel="3">
+          <div class="panel-inner">
+            <div>
+              <h2>Your audio is ready.</h2>
+              <p class="copy">Play it here, download audio, or start over with new text.</p>
+            </div>
+
+            {% if preview %}
+              <article class="player-card" data-player-card>
+                <div class="audio-head">
+                  <div>
+                    <div class="audio-title">{{ preview.title }}</div>
+                    <div class="audio-meta">{{ preview.created }} · {{ preview.minutes }} · {{ preview.voice_label }}</div>
+                  </div>
+                  <div class="tag">Ready</div>
+                </div>
+
+                <div class="player">
+                  <div class="progress-row">
+                    <span data-current>0:00</span>
+                    <input class="seek" type="range" min="0" max="1000" value="0" data-seek aria-label="Audio progress">
+                    <span data-duration>0:00</span>
+                  </div>
+
+                  <div class="controls">
+                    <button class="control-btn play" type="button" data-play>Play</button>
+                    <button class="control-btn" type="button" data-back>-15s</button>
+                    <button class="control-btn" type="button" data-forward>+15s</button>
+                    <button class="control-btn" type="button" data-restart>Restart</button>
+                    <select class="speed" data-speed aria-label="Playback speed">
+                      <option value="0.85">0.85x</option>
+                      <option value="1" selected>1x</option>
+                      <option value="1.15">1.15x</option>
+                      <option value="1.35">1.35x</option>
+                      <option value="1.5">1.5x</option>
+                      <option value="2">2x</option>
+                    </select>
+                  </div>
+
+                  <audio preload="metadata">
+                    <source src="{{ url_for('preview_audio', filename=preview.filename) }}" type="audio/mpeg">
+                  </audio>
+                </div>
+              </article>
+
+              <div class="button-row">
+                <button class="secondary-btn" type="button" data-go-step="1">Previous</button>
+                <a class="secondary-btn" href="{{ url_for('download', filename=preview.filename) }}">Download audio</a>
+                <form method="POST" action="{{ url_for('start_over') }}">
+                  <button class="danger-btn" type="submit">Start over</button>
+                </form>
+              </div>
+            {% else %}
+              <div class="notice">Create audio first, then your result will appear here.</div>
+              <div class="button-row">
+                <button class="secondary-btn" type="button" data-go-step="0">Previous</button>
+                <button class="primary-btn" type="button" data-go-step="1">Start Creating</button>
+              </div>
+            {% endif %}
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const hasPreview = document.body.dataset.hasPreview === "true";
+    let currentStep = hasPreview ? 3 : 0;
+
+    function showStep(step) {
+      currentStep = step;
+      const progress = step <= 0 ? 0 : step / 3;
+      document.querySelector(".steps").style.setProperty("--progress", progress);
+      document.querySelectorAll("[data-panel]").forEach((panel) => {
+        panel.classList.toggle("active", Number(panel.dataset.panel) === step);
+      });
+      document.querySelectorAll("[data-step-indicator]").forEach((indicator) => {
+        const indicatorStep = Number(indicator.dataset.stepIndicator);
+        indicator.classList.toggle("active", indicatorStep === step);
+        indicator.classList.toggle("complete", indicatorStep < step);
+      });
+    }
+
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+      const total = Math.floor(seconds);
+      const mins = Math.floor(total / 60);
+      const secs = total % 60;
+      return `${mins}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function setupPlayer() {
+      const card = document.querySelector("[data-player-card]");
+      if (!card) return;
+      const audio = card.querySelector("audio");
+      const playBtn = card.querySelector("[data-play]");
+      const backBtn = card.querySelector("[data-back]");
+      const forwardBtn = card.querySelector("[data-forward]");
+      const restartBtn = card.querySelector("[data-restart]");
+      const seek = card.querySelector("[data-seek]");
+      const current = card.querySelector("[data-current]");
+      const duration = card.querySelector("[data-duration]");
+      const speed = card.querySelector("[data-speed]");
+
+      function syncProgress() {
+        const dur = audio.duration || 0;
+        const now = audio.currentTime || 0;
+        current.textContent = formatTime(now);
+        duration.textContent = formatTime(dur);
+        if (dur > 0 && !seek.matches(":active")) {
+          seek.value = Math.round((now / dur) * 1000);
+        }
+      }
+
+      audio.addEventListener("loadedmetadata", syncProgress);
+      audio.addEventListener("timeupdate", syncProgress);
+      audio.addEventListener("play", () => playBtn.textContent = "Pause");
+      audio.addEventListener("pause", () => playBtn.textContent = "Play");
+      audio.addEventListener("ended", () => playBtn.textContent = "Play");
+      playBtn.addEventListener("click", () => audio.paused ? audio.play() : audio.pause());
+      backBtn.addEventListener("click", () => audio.currentTime = Math.max(0, audio.currentTime - 15));
+      forwardBtn.addEventListener("click", () => {
+        const dur = audio.duration || audio.currentTime + 15;
+        audio.currentTime = Math.min(dur, audio.currentTime + 15);
+      });
+      restartBtn.addEventListener("click", () => {
+        audio.currentTime = 0;
+        audio.play();
+      });
+      seek.addEventListener("input", () => {
+        const dur = audio.duration || 0;
+        if (dur > 0) audio.currentTime = (Number(seek.value) / 1000) * dur;
+      });
+      speed.addEventListener("change", () => audio.playbackRate = Number(speed.value));
+      syncProgress();
+    }
+
+    function setupIntroAudio() {
+      const audio = document.getElementById("introAudio");
+      const btn = document.getElementById("introPlay");
+      if (!audio || !btn) return;
+      btn.addEventListener("click", () => audio.paused ? audio.play() : audio.pause());
+      audio.addEventListener("play", () => btn.textContent = "Pause Intro");
+      audio.addEventListener("pause", () => btn.textContent = "Play Intro");
+      audio.addEventListener("ended", () => btn.textContent = "Play Intro");
+    }
+
+    function setupForm() {
+      const form = document.getElementById("audioForm");
+      const loader = document.getElementById("loadingScreen");
+      const makeBtn = document.getElementById("makeBtn");
+      const textarea = document.getElementById("text");
+      const count = document.getElementById("charCount");
+      const voice = document.getElementById("voice");
+      const voiceHelp = document.getElementById("voiceHelp");
+      const voicePreviewBtn = document.getElementById("voicePreviewBtn");
+      const voicePreviewStatus = document.getElementById("voicePreviewStatus");
+      const voicePreviewAudio = new Audio();
+
+      document.querySelectorAll("[data-go-step]").forEach((button) => {
+        button.addEventListener("click", () => showStep(Number(button.dataset.goStep)));
+      });
+
+      function updateCount() {
+        count.textContent = `${textarea.value.length.toLocaleString()} / 10,000 characters`;
+      }
+
+      function updateVoiceHelp() {
+        const option = voice.options[voice.selectedIndex];
+        voiceHelp.innerHTML = `
+          <strong>${option.dataset.label || option.textContent}</strong>
+          <span>${option.dataset.description || ""}</span>
+          <div class="voice-id">${option.value}</div>
+          <div class="voice-preview-row">
+            <button class="secondary-btn" type="button" id="voicePreviewBtn">Preview voice</button>
+            <span class="voice-preview-status" id="voicePreviewStatus">Optional</span>
+          </div>
+        `;
+        bindVoicePreview();
+      }
+
+      function bindVoicePreview() {
+        const button = document.getElementById("voicePreviewBtn");
+        const status = document.getElementById("voicePreviewStatus");
+        if (!button || !status) return;
+
+        button.addEventListener("click", () => {
+          const selectedVoice = voice.value;
+          const selectedOption = voice.options[voice.selectedIndex];
+          const sampleUrl = `/voice-sample/${encodeURIComponent(selectedVoice)}`;
+
+          if (!voicePreviewAudio.paused && voicePreviewAudio.dataset.voice === selectedVoice) {
+            voicePreviewAudio.pause();
+            return;
+          }
+
+          voicePreviewAudio.pause();
+          voicePreviewAudio.currentTime = 0;
+          voicePreviewAudio.dataset.voice = selectedVoice;
+          voicePreviewAudio.src = sampleUrl;
+          status.textContent = "Loading sample...";
+          button.textContent = "Pause sample";
+          voicePreviewAudio.play().catch(() => {
+            status.textContent = `Could not preview ${selectedOption.dataset.label || "that voice"}.`;
+            button.textContent = "Preview voice";
+          });
+        });
+      }
+
+      voicePreviewAudio.addEventListener("play", () => {
+        const button = document.getElementById("voicePreviewBtn");
+        const status = document.getElementById("voicePreviewStatus");
+        if (button) button.textContent = "Pause sample";
+        if (status) status.textContent = "Playing sample";
+      });
+
+      voicePreviewAudio.addEventListener("pause", () => {
+        const button = document.getElementById("voicePreviewBtn");
+        const status = document.getElementById("voicePreviewStatus");
+        if (button) button.textContent = "Preview voice";
+        if (status) status.textContent = "Optional";
+      });
+
+      voicePreviewAudio.addEventListener("ended", () => {
+        const button = document.getElementById("voicePreviewBtn");
+        const status = document.getElementById("voicePreviewStatus");
+        if (button) button.textContent = "Preview voice";
+        if (status) status.textContent = "Optional";
+      });
+
+      textarea.addEventListener("input", updateCount);
+      voice.addEventListener("change", () => {
+        voicePreviewAudio.pause();
+        updateVoiceHelp();
+      });
+      updateCount();
+      updateVoiceHelp();
+
+      form.addEventListener("submit", () => {
+        showStep(2);
+        makeBtn.textContent = "Creating audio...";
+        loader.classList.remove("hidden");
+        document.body.classList.add("loading");
+      });
+    }
+
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        document.getElementById("loadingScreen").classList.add("hidden");
+        document.body.classList.remove("loading");
+      }, 360);
+    });
+
+    showStep(currentStep);
+    setupIntroAudio();
+    setupForm();
+    setupPlayer();
+  </script>
+</body>
+</html>

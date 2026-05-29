@@ -1,0 +1,30 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.env.*
+instance/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+
+backups/
+temp/
+static/audio/temp/
+static/audio/*.mp3
+
+# Generated runtime data stays private and out of GitHub.
+data/archive.json
+data/library.json
+data/*.db
+data/transcripts/
+static/audio/archive/
+static/audio/saved/
+static/audio/voice_samples/
+
+# Local-only files.
+*.log
+test.mp3
